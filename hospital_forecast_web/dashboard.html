@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Hospital Admin Portal</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#f20d0d",
+                        "background-light": "#f8f5f5",
+                        "background-dark": "#221010",
+                    },
+                    fontFamily: {
+                        "display": ["Space Grotesk", "sans-serif"]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+
+<body class="font-display bg-background-light dark:bg-background-dark min-h-screen flex flex-col items-center">
+    <header class="w-full flex flex-col items-center py-6 bg-black text-white shadow-lg">
+        <div class="w-full max-w-5xl px-6 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="rounded overflow-hidden border border-primary">
+                    <img src="/logo.jpg" alt="Logo" class="size-12 object-cover" />
+                </div>
+                <span class="text-xl font-bold tracking-tight">Tensor Titans</span>
+            </div>
+            <a href="/logout"
+                class="text-xs font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors">Logout</a>
+        </div>
+    </header>
+
+    <main class="w-full max-w-lg mt-10 px-6 flex flex-col gap-8 pb-20">
+        <div class="text-center md:text-left">
+            <h2 class="text-3xl font-bold text-black dark:text-white">Admin Dashboard</h2>
+            <p class="text-gray-500 text-sm">Welcome back, {{ user }}</p>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div class="bg-primary/10 border-l-4 border-primary p-4 text-primary text-sm font-bold animate-pulse">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <section class="space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-widest text-gray-400">Patient Search</h3>
+            <form class="flex gap-2" action="/search" method="POST">
+                <input
+                    class="flex-1 h-12 px-4 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-lg text-black dark:text-white outline-none focus:ring-2 focus:ring-primary/30 transition-all font-medium"
+                    placeholder="Patient ID or Phone" type="text" name="query" required />
+                <button
+                    class="h-12 px-5 bg-black dark:bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg transition-all"
+                    type="submit">
+                    <span class="material-symbols-outlined text-xl">search</span>
+                </button>
+            </form>
+        </section>
+
+        {% if visits %}
+        <section class="space-y-4 animate-fade-in">
+            <div class="flex justify-between items-end">
+                <div>
+                    <h3 class="text-xl font-bold text-black dark:text-white">{{ patient_info.name }}</h3>
+                    <p class="text-xs text-gray-500">ID: {{ patient_info.id }}</p>
+                </div>
+            </div>
+            <div class="border rounded-xl border-gray-200 dark:border-zinc-800 overflow-hidden">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-gray-100 dark:bg-zinc-900 text-gray-400 text-[10px] uppercase font-bold">
+                        <tr>
+                            <th class="px-5 py-3">Visit Date</th>
+                            <th class="px-5 py-3">Condition</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-zinc-800">
+                        {% for visit in visits %}
+                        <tr class="text-black dark:text-gray-300">
+                            <td class="px-5 py-4">{{ visit.visit_date }}</td>
+                            <td class="px-5 py-4">{{ visit.condition }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+
+        <div class="border-t border-gray-200 dark:border-zinc-800 my-2"></div>
+
+        <section class="space-y-6">
+            <form action="/predict" method="POST">
+                <button
+                    class="w-full h-14 bg-primary hover:bg-red-700 text-white font-bold rounded-lg shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-3"
+                    type="submit">
+                    <span class="material-symbols-outlined"></span>
+                    <span>Predict Patients For Tommorow</span>
+                </button>
+            </form>
+
+            {% if show_prediction %}
+            <div
+                class="bg-gray-100 dark:bg-zinc-900/50 rounded-2xl p-8 border border-gray-200 dark:border-zinc-800 text-center space-y-4">
+                <p class="text-xs font-bold uppercase tracking-widest text-gray-400">Predicted Patients</p>
+                <div class="text-6xl font-black text-primary">{{ prediction }}</div>
+                <div
+                    class="inline-block px-4 py-2 bg-blue-500/10 text-blue-500 rounded-full text-xs font-bold border border-blue-500/20">
+                    {{ required_staff }} Staff Members Required
+                </div>
+            </div>
+
+            {% if assigned_staff %}
+            <section class="space-y-4 mt-10">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-gray-400">Deployment Roster</h3>
+                <div class="grid grid-cols-1 gap-3">
+                    {% for staff in assigned_staff %}
+                    <div
+                        class="group flex justify-between items-center p-4 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl hover:border-primary/50 transition-all">
+                        <div>
+                            <p class="text-sm font-bold text-black dark:text-white">{{ staff.name }}</p>
+                            <p class="text-[10px] text-gray-500">{{ staff.role }}</p>
+                        </div>
+                        <span
+                            class="text-[10px] font-black uppercase px-2 py-1 rounded {{ 'bg-yellow-500/10 text-yellow-500' if staff.shift == 'Day' else 'bg-indigo-500/10 text-indigo-500' }}">
+                            {{ staff.shift }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+            {% endif %}
+        </section>
+    </main>
+</body>
+
+</html>
